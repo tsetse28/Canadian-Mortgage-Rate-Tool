@@ -2454,15 +2454,15 @@
       }
     }
 
-    const PYTHON_SCRAPER_TEMPLATE = `#!/usr/bin/env python3
+    const PYTHON_SCRAPER_TEMPLATE = String.raw`#!/usr/bin/env python3
 """
-Canadian Mortgage Rate Scraper (All 3 Tabs: Big 7 Official + Ratehub + 11 Regional Challengers)
+Canadian Mortgage Rate Scraper (All 4 Tabs: Big 7 Official + Ratehub + 11 Regional Challengers + Forum Floor)
 Outputs rates_snapshot.json directly importable or hostable as a recurring HTTPS JSON Feed
-for automatic refresh across Tab 1 (Big 7), Tab 2 (RBC Regional), and Tab 3 (Roll-On Spread).
+for automatic refresh across Tab 1 (Big 7), Tab 2 (RBC Regional), Tab 3 (Roll-On Spread), and Tab 4 (Forum Floor).
 Requires: pip install requests beautifulsoup4
 Optional (recommended for location-gated Ratehub pages like Desjardins in Montreal, QC):
   pip install playwright && playwright install chromium
-Schedule via cron (e.g. 0 9 * * 1-5 python3 scrape_canadian_mortgages.py) or GitHub Actions.
+Schedule via cron or GitHub Actions.
 """
 import json, re, datetime, requests
 from bs4 import BeautifulSoup
@@ -2500,16 +2500,16 @@ def parse_rates(html):
         m = re.search(pat, text, re.I)
         return float(m.group(1)) if m else None
     return {
-        "fixed1": find(r"\b1[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed2": find(r"\b2[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed3": find(r"\b3[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed4": find(r"\b4[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed5Unins": find(r"\b5[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed5Ins": find(r"\b5[\\s-]*(?:year|yr)[^.%]{0,45}(?:high[\\s-]*ratio|insured)[^.%]{0,30}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed7": find(r"\b7[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "fixed10": find(r"\b10[\\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
-        "var5": find(r"\b5[\\s-]*(?:year|yr)[^.%]{0,45}variable[^.%]{0,45}(\\d\\.\\d{2,3})\\s*%"),
-        "var5Ins": find(r"\b5[\\s-]*(?:year|yr)[^.%]{0,45}variable[^.%]{0,35}(?:high[\\s-]*ratio|insured)[^.%]{0,35}(\\d\\.\\d{2,3})\\s*%"),
+        "fixed1": find(r"\b1[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed2": find(r"\b2[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed3": find(r"\b3[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed4": find(r"\b4[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed5Unins": find(r"\b5[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed5Ins": find(r"\b5[\s-]*(?:year|yr)[^.%]{0,45}(?:high[\s-]*ratio|insured)[^.%]{0,30}(\d\.\d{2,3})\s*%"),
+        "fixed7": find(r"\b7[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "fixed10": find(r"\b10[\s-]*(?:year|yr)[^.%]{0,45}fixed[^.%]{0,35}(\d\.\d{2,3})\s*%"),
+        "var5": find(r"\b5[\s-]*(?:year|yr)[^.%]{0,45}variable[^.%]{0,45}(\d\.\d{2,3})\s*%"),
+        "var5Ins": find(r"\b5[\s-]*(?:year|yr)[^.%]{0,45}variable[^.%]{0,35}(?:high[\s-]*ratio|insured)[^.%]{0,35}(\d\.\d{2,3})\s*%"),
     }
 
 def parse_ratehub_bank_rates(html, location_hint=None):
@@ -2534,7 +2534,6 @@ def fetch_ratehub_with_location(url, location):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         page.goto(url, wait_until="networkidle", timeout=30000)
-        # Select Montreal, QC in Ratehub location picker so Desjardins rows render
         loc_input = page.locator("input[placeholder*='location' i], input[aria-label*='location' i]").first
         if loc_input.count():
             loc_input.click()
@@ -2621,7 +2620,6 @@ def scrape_forums():
     today = datetime.datetime.now().strftime("%b %d, %Y")
     reddit_headers = {"User-Agent": "Mozilla/5.0 (compatible; CanadianMortgageTracker/1.0)"}
 
-    # 1. Reddit (r/MortgagesCanada & r/PersonalFinanceCanada)
     for r_url in (
         "https://www.reddit.com/r/MortgagesCanada/new.json?limit=35",
         "https://www.reddit.com/r/PersonalFinanceCanada/search.json?q=mortgage+rate&restrict_sr=1&sort=new&limit=25",
@@ -2639,7 +2637,6 @@ def scrape_forums():
         except Exception as e:
             print(f"[WARN] reddit {r_url}: {e}")
 
-    # 2. RedFlagDeals Official Mortgage Rates Thread
     rfd_url = "https://forums.redflagdeals.com/official-mortgage-rates-thread-351105/"
     try:
         r = requests.get(rfd_url, headers=HEADERS, timeout=15)
