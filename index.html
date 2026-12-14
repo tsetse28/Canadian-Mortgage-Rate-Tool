@@ -2288,7 +2288,12 @@
       const doRatehub = document.getElementById('scrapeRatehubChk').checked;
       const doRegional = document.getElementById('scrapeRegionalChk').checked;
       const autoSyncRollon = document.getElementById('autoSyncRollonChk').checked;
-      const jsonFeedUrl = document.getElementById('jsonFeedUrlInput').value.trim();
+      const normalizeFeedUrl = (u) => {
+        if (!u) return '';
+        const m = u.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+        return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${m[4]}` : u;
+      };
+      const jsonFeedUrl = normalizeFeedUrl(document.getElementById('jsonFeedUrlInput').value.trim());
       const proxyPrefix = document.getElementById('proxyUrlInput').value.trim();
 
       state.refreshCfg.scrapeRegional = doRegional;
@@ -2542,8 +2547,112 @@ def fetch_ratehub_with_location(url, location):
         browser.close()
         return content
 
+FORUM_LENDERS = [
+    ("RBC", r"\b(?:rbc|royal\s*bank)\b|皇家银行"),
+    ("TD", r"\b(?:td|td\s*bank|toronto\s*dominion)\b|道明"),
+    ("CIBC", r"\bcibc\b|帝国"),
+    ("BMO", r"\b(?:bmo|bank\s*of\s*montreal)\b|满银"),
+    ("Scotiabank", r"\b(?:scotia|scotiabank)\b|丰业"),
+    ("Desjardins", r"\bdesjardins\b"),
+    ("National Bank", r"\b(?:national\s*bank|nbc)\b|国家银行"),
+    ("Meridian Credit Union", r"\bmeridian\b"),
+    ("First National", r"\bfirst\s*national\b"),
+    ("nesto", r"\bnesto\b"),
+    ("Butler Mortgage", r"\bbutler\b"),
+    ("True North Mortgage", r"\btrue\s*north\b|\btnm\b"),
+    ("Pine Financial", r"\bpine\b"),
+    ("Marathon Mortgage", r"\bmarathon\b"),
+    ("MCAP", r"\bmcap\b"),
+    ("Tangerine", r"\btangerine\b"),
+    ("EQ Bank", r"\beq\s*bank\b"),
+    ("ATB Financial", r"\batb\b"),
+]
+
+def extract_forum_sightings(text, source, url, reported_date):
+    sightings = []
+    if not text:
+        return sightings
+    chunks = [c.strip() for c in re.split(r"[\n\r]+", text) if len(c.strip()) >= 6]
+    for i, line in enumerate(chunks):
+        lender = "Community / Broker"
+        for name, pat in FORUM_LENDERS:
+            if re.search(pat, line, re.I):
+                lender = name
+                break
+        insured = bool(re.search(r"insured|high[\s-]*ratio|cmhc|<\s*20%|有保险", line, re.I))
+        note = (line[:87] + "...") if len(line) > 90 else line
+
+        def add(term_key, val):
+            if 2.2 <= val <= 9.5:
+                sightings.append({
+                    "id": f"{source}-{i}-{term_key}-{round(val*100)}",
+                    "termKey": term_key,
+                    "rate": round(val, 2),
+                    "lender": lender,
+                    "source": source,
+                    "reportedDate": reported_date,
+                    "note": note,
+                    "url": url,
+                })
+
+        pm = re.search(r"prime\s*[-−]\s*(\d\.\d{1,2})", line, re.I)
+        if pm:
+            base_prime = 5.10 if lender == "TD" else 4.95
+            add("var5Ins" if insured else "var5Unins", base_prime - float(pm.group(1)))
+
+        patterns = [
+            ("fixed1", r"(?:\b1[\s-]*(?:yr|year|y)\b|1年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed2", r"(?:\b2[\s-]*(?:yr|year|y)\b|2年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed3", r"(?:\b3[\s-]*(?:yr|year|y)\b|3年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed4", r"(?:\b4[\s-]*(?:yr|year|y)\b|4年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed5Ins" if insured else "fixed5Unins", r"(?:\b5[\s-]*(?:yr|year|y)\b|5年)[^%]{0,25}?(?:fixed|fix|固定)[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed7", r"(?:\b7[\s-]*(?:yr|year|y)\b|7年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("fixed10", r"(?:\b10[\s-]*(?:yr|year|y)\b|10年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(\d\.\d{2,3})\s*%"),
+            ("var5Ins" if insured else "var5Unins", r"(?:(?:\b5[\s-]*(?:yr|year|y)\b|5年)[^%]{0,20})?(?:variable|var\b|浮动)[^%]{0,25}?(\d\.\d{2,3})\s*%"),
+        ]
+        for tk, pat in patterns:
+            m = re.search(pat, line, re.I)
+            if m:
+                add(tk, float(m.group(1)))
+    return sightings
+
+def scrape_forums():
+    found = []
+    today = datetime.datetime.now().strftime("%b %d, %Y")
+    reddit_headers = {"User-Agent": "Mozilla/5.0 (compatible; CanadianMortgageTracker/1.0)"}
+
+    # 1. Reddit (r/MortgagesCanada & r/PersonalFinanceCanada)
+    for r_url in (
+        "https://www.reddit.com/r/MortgagesCanada/new.json?limit=35",
+        "https://www.reddit.com/r/PersonalFinanceCanada/search.json?q=mortgage+rate&restrict_sr=1&sort=new&limit=25",
+    ):
+        try:
+            r = requests.get(r_url, headers=reddit_headers, timeout=15)
+            if r.ok:
+                posts = r.json().get("data", {}).get("children", [])
+                for p in posts:
+                    d = p.get("data", {})
+                    txt = f"{d.get('title', '')}\n{d.get('selftext', '')}"
+                    dt = datetime.datetime.fromtimestamp(d["created_utc"]).strftime("%b %d, %Y") if d.get("created_utc") else today
+                    link = "https://www.reddit.com" + d.get("permalink", "")
+                    found.extend(extract_forum_sightings(txt, "reddit", link, dt))
+        except Exception as e:
+            print(f"[WARN] reddit {r_url}: {e}")
+
+    # 2. RedFlagDeals Official Mortgage Rates Thread
+    rfd_url = "https://forums.redflagdeals.com/official-mortgage-rates-thread-351105/"
+    try:
+        r = requests.get(rfd_url, headers=HEADERS, timeout=15)
+        if r.ok:
+            txt = BeautifulSoup(r.text, "html.parser").get_text("\n")
+            found.extend(extract_forum_sightings(txt, "rfd", rfd_url, today))
+    except Exception as e:
+        print(f"[WARN] redflagdeals: {e}")
+
+    return found[:120]
+
 def main():
-    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": []}
+    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": [], "forum_sightings": []}
     for t in BIG7_TARGETS:
         rec = {"id": t["id"], "official": {}, "ratehub": {}}
         try:
@@ -2570,9 +2679,11 @@ def main():
         except Exception as e:
             print(f"[WARN] regional {reg['name']}: {e}")
 
+    out["forum_sightings"] = scrape_forums()
+
     with open("rates_snapshot.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved rates_snapshot.json — import in Scraper Studio or host over HTTPS for auto-refresh across all 3 tabs.")
+    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings).")
 
 if __name__ == "__main__":
     main()
@@ -3297,7 +3408,9 @@ if __name__ == "__main__":
       const doReddit = document.getElementById('forumSrcRedditChk').checked;
       const doRfd = document.getElementById('forumSrcRfdChk').checked;
       const doRednote = document.getElementById('forumSrcRednoteChk').checked;
-      const endpoint = document.getElementById('forumEndpointInput').value.trim();
+      const rawEndpoint = document.getElementById('forumEndpointInput').value.trim() || state.refreshCfg.jsonFeedUrl || '';
+      const blobMatch = rawEndpoint.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+      const endpoint = blobMatch ? `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${blobMatch[3]}/${blobMatch[4]}` : rawEndpoint;
 
       if (endpoint && !endpoint.startsWith('https://')) {
         showToast('Endpoint URL must start with https://', 'warn');
@@ -3320,9 +3433,9 @@ if __name__ == "__main__":
       const isJsonFeed = endpoint && (endpoint.endsWith('.json') || endpoint.includes('json'));
 
       try {
-        // Optional Community JSON Feed
+        // Priority 1: Community / GitHub JSON Feed (auto-reuses Scraper Studio's rates_snapshot.json URL!)
         if (isJsonFeed) {
-          appendForumLog(`Fetching community JSON feed: ${endpoint}`, 'info');
+          appendForumLog(`Fetching forum sightings from JSON feed: ${endpoint}`, 'info');
           try {
             const resp = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -3330,9 +3443,16 @@ if __name__ == "__main__":
             const list = Array.isArray(data) ? data : (data.forum_sightings || data.sightings || []);
             const added = mergeForumSightings(list);
             totalAdded += added;
-            appendForumLog(`JSON feed imported ${added} new forum sighting(s).`, 'ok');
+            appendForumLog(`Feed synced: loaded ${list.length} forum sighting(s) (${added} new).`, 'ok');
+            state.forumLastRefreshedAt = new Date().toLocaleTimeString();
+            const lbl = document.getElementById('forumLastRefreshLabel');
+            if (lbl) lbl.textContent = `Last on-demand sync: ${state.forumLastRefreshedAt} · ${state.forumSightings.length} total sightings`;
+            if (badge) badge.textContent = added > 0 ? `Synced +${added}` : 'Feed Synced';
+            renderForumTab();
+            showToast(`Synced Forum Floor from JSON feed (${list.length} sightings checked, ${added} new).`, 'success');
+            return;
           } catch (err) {
-            appendForumLog(`JSON feed failed (${err.message}).`, 'warn');
+            appendForumLog(`JSON feed failed (${err.message}). Falling back to direct browser scrape...`, 'warn');
           }
         }
 

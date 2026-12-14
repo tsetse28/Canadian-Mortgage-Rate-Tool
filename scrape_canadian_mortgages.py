@@ -91,8 +91,115 @@ def fetch_ratehub_with_location(url, location):
         browser.close()
         return content
 
+FORUM_LENDERS = [
+    ("RBC", r"(?:rbc|royals*bank)|皇家银行"),
+    ("TD", r"(?:td|tds*bank|torontos*dominion)|道明"),
+    ("CIBC", r"cibc|帝国"),
+    ("BMO", r"(?:bmo|banks*ofs*montreal)|满银"),
+    ("Scotiabank", r"(?:scotia|scotiabank)|丰业"),
+    ("Desjardins", r"desjardins"),
+    ("National Bank", r"(?:nationals*bank|nbc)|国家银行"),
+    ("Meridian Credit Union", r"meridian"),
+    ("First National", r"firsts*national"),
+    ("nesto", r"nesto"),
+    ("Butler Mortgage", r"butler"),
+    ("True North Mortgage", r"trues*north|tnm"),
+    ("Pine Financial", r"pine"),
+    ("Marathon Mortgage", r"marathon"),
+    ("MCAP", r"mcap"),
+    ("Tangerine", r"tangerine"),
+    ("EQ Bank", r"eqs*bank"),
+    ("ATB Financial", r"atb"),
+]
+
+def extract_forum_sightings(text, source, url, reported_date):
+    sightings = []
+    if not text:
+        return sightings
+    chunks = [c.strip() for c in re.split(r"[
+]+", text) if len(c.strip()) >= 6]
+    for i, line in enumerate(chunks):
+        lender = "Community / Broker"
+        for name, pat in FORUM_LENDERS:
+            if re.search(pat, line, re.I):
+                lender = name
+                break
+        insured = bool(re.search(r"insured|high[s-]*ratio|cmhc|<s*20%|有保险", line, re.I))
+        note = (line[:87] + "...") if len(line) > 90 else line
+
+        def add(term_key, val):
+            if 2.2 <= val <= 9.5:
+                sightings.append({
+                    "id": f"{source}-{i}-{term_key}-{round(val*100)}",
+                    "termKey": term_key,
+                    "rate": round(val, 2),
+                    "lender": lender,
+                    "source": source,
+                    "reportedDate": reported_date,
+                    "note": note,
+                    "url": url,
+                })
+
+        pm = re.search(r"primes*[-−]s*(d.d{1,2})", line, re.I)
+        if pm:
+            base_prime = 5.10 if lender == "TD" else 4.95
+            add("var5Ins" if insured else "var5Unins", base_prime - float(pm.group(1)))
+
+        patterns = [
+            ("fixed1", r"(?:1[s-]*(?:yr|year|y)|1年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed2", r"(?:2[s-]*(?:yr|year|y)|2年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed3", r"(?:3[s-]*(?:yr|year|y)|3年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed4", r"(?:4[s-]*(?:yr|year|y)|4年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed5Ins" if insured else "fixed5Unins", r"(?:5[s-]*(?:yr|year|y)|5年)[^%]{0,25}?(?:fixed|fix|固定)[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed7", r"(?:7[s-]*(?:yr|year|y)|7年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("fixed10", r"(?:10[s-]*(?:yr|year|y)|10年)[^%]{0,25}?(?:fixed|fix|固定)?[^%]{0,18}?(d.d{2,3})s*%"),
+            ("var5Ins" if insured else "var5Unins", r"(?:(?:5[s-]*(?:yr|year|y)|5年)[^%]{0,20})?(?:variable|var|浮动)[^%]{0,25}?(d.d{2,3})s*%"),
+        ]
+        for tk, pat in patterns:
+            m = re.search(pat, line, re.I)
+            if m:
+                add(tk, float(m.group(1)))
+    return sightings
+
+def scrape_forums():
+    found = []
+    today = datetime.datetime.now().strftime("%b %d, %Y")
+    reddit_headers = {"User-Agent": "Mozilla/5.0 (compatible; CanadianMortgageTracker/1.0)"}
+
+    # 1. Reddit (r/MortgagesCanada & r/PersonalFinanceCanada)
+    for r_url in (
+        "https://www.reddit.com/r/MortgagesCanada/new.json?limit=35",
+        "https://www.reddit.com/r/PersonalFinanceCanada/search.json?q=mortgage+rate&restrict_sr=1&sort=new&limit=25",
+    ):
+        try:
+            r = requests.get(r_url, headers=reddit_headers, timeout=15)
+            if r.ok:
+                posts = r.json().get("data", {}).get("children", [])
+                for p in posts:
+                    d = p.get("data", {})
+                    txt = f"{d.get('title', '')}
+{d.get('selftext', '')}"
+                    dt = datetime.datetime.fromtimestamp(d["created_utc"]).strftime("%b %d, %Y") if d.get("created_utc") else today
+                    link = "https://www.reddit.com" + d.get("permalink", "")
+                    found.extend(extract_forum_sightings(txt, "reddit", link, dt))
+        except Exception as e:
+            print(f"[WARN] reddit {r_url}: {e}")
+
+    # 2. RedFlagDeals Official Mortgage Rates Thread
+    rfd_url = "https://forums.redflagdeals.com/official-mortgage-rates-thread-351105/"
+    try:
+        r = requests.get(rfd_url, headers=HEADERS, timeout=15)
+        if r.ok:
+            txt = BeautifulSoup(r.text, "html.parser").get_text("
+")
+            found.extend(extract_forum_sightings(txt, "rfd", rfd_url, today))
+    except Exception as e:
+        print(f"[WARN] redflagdeals: {e}")
+
+    return found[:120]
+
 def main():
-    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": []}
+    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": [], "forum_sightings": []}
     for t in BIG7_TARGETS:
         rec = {"id": t["id"], "official": {}, "ratehub": {}}
         try:
@@ -119,9 +226,11 @@ def main():
         except Exception as e:
             print(f"[WARN] regional {reg['name']}: {e}")
 
+    out["forum_sightings"] = scrape_forums()
+
     with open("rates_snapshot.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved rates_snapshot.json — import in Scraper Studio or host over HTTPS for auto-refresh across all 3 tabs.")
+    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings).")
 
 if __name__ == "__main__":
     main()
