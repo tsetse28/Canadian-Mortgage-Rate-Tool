@@ -192,8 +192,138 @@ def scrape_forums():
 
     return found[:120]
 
+OSFI_M4_RESOURCE_ID = "d0f6040e-671c-4301-a235-e9e7ba164604"
+OSFI_BIG6_MAP = [
+    ("RBC", "Royal Bank of Canada"),
+    ("TD", "Toronto-Dominion Bank"),
+    ("Scotiabank", "Bank of Nova Scotia"),
+    ("CIBC", "Canadian Imperial Bank of Commerce"),
+    ("BMO", "Bank of Montreal"),
+    ("National Bank", "National Bank of Canada"),
+]
+
+def _format_osfi_month(iso_date):
+    try:
+        dt = datetime.datetime.strptime(str(iso_date)[:10], "%Y-%m-%d")
+        return dt.strftime("%b %Y")
+    except Exception:
+        return str(iso_date)
+
+def _norm_osfi_billions(raw_val):
+    try:
+        v = float(str(raw_val).replace(",", "").strip())
+    except Exception:
+        return None
+    if v <= 0:
+        return None
+    if v > 10_000_000:
+        return round(v / 1_000_000.0, 1)  # $000s -> $B
+    if v > 10_000:
+        return round(v / 1_000.0, 1)      # $M -> $B
+    return round(v, 1)
+
+def parse_osfi_m4_records(records):
+    by_month = {}
+    for rec in records:
+        month = str(rec.get("Calendar Month/Mois civil") or "").strip()
+        fi = str(rec.get("Total All Banks/Total Industry Groups/FIs") or "").strip()
+        val_b = _norm_osfi_billions(rec.get("Measure Value/Valeur de mesure"))
+        if not month or not fi or val_b is None:
+            continue
+        fi_low = fi.lower()
+        for short_name, full_match in OSFI_BIG6_MAP:
+            if full_match.lower() in fi_low:
+                by_month.setdefault(month, {})[short_name] = val_b
+                break
+    valid_months = sorted([m for m, d in by_month.items() if len(d) >= 5], reverse=True)
+    if not valid_months:
+        return None
+    latest = valid_months[0]
+    peers = [{"name": k, "balB": by_month[latest][k]} for k, _ in OSFI_BIG6_MAP if k in by_month[latest]]
+    peers.sort(key=lambda x: x["balB"], reverse=True)
+    return {
+        "as_of": _format_osfi_month(latest),
+        "as_of_iso": latest,
+        "source": "OSFI M4 Open Government API (DPA 7770)",
+        "big6": peers,
+    }
+
+def scrape_osfi_m4():
+    cur_year = datetime.datetime.now().year
+    url = "https://open.canada.ca/data/en/api/3/action/datastore_search"
+    for yr in [str(cur_year), str(cur_year - 1)]:
+        try:
+            params = {
+                "resource_id": OSFI_M4_RESOURCE_ID,
+                "filters": json.dumps({
+                    "Calendar Year/Annee civile": yr,
+                    "Data Point Address/Adresse de point de donnee": "7770",
+                }),
+                "limit": 2000,
+            }
+            r = requests.get(url, params=params, headers=HEADERS, timeout=25)
+            if r.ok:
+                recs = (r.json().get("result") or {}).get("records") or []
+                parsed = parse_osfi_m4_records(recs)
+                if parsed:
+                    return parsed
+        except Exception as e:
+            print(f"[WARN] osfi_m4 ({yr}): {e}")
+    return None
+
+def parse_boc_valet_json(payload):
+    obs = payload.get("observations") or []
+    if not obs:
+        return None
+    boc = None
+    prime = None
+    as_of = None
+    for row in reversed(obs):
+        if boc is None and row.get("V39079", {}).get("v") not in (None, ""):
+            try:
+                boc = round(float(row["V39079"]["v"]), 2)
+                as_of = as_of or row.get("d")
+            except Exception:
+                pass
+        if prime is None and row.get("V80691311", {}).get("v") not in (None, ""):
+            try:
+                prime = round(float(row["V80691311"]["v"]), 2)
+                as_of = as_of or row.get("d")
+            except Exception:
+                pass
+        if boc is not None and prime is not None:
+            break
+    if boc is None and prime is None:
+        return None
+    # V80691311 (Prime) is weekly (Wednesdays) and lags BoC decision days; align to BoC + 2.20% when stale
+    if boc is not None:
+        implied_prime = round(boc + 2.20, 2)
+        if prime is None or abs(prime - implied_prime) >= 0.10:
+            prime = implied_prime
+    td_prime = round(prime + 0.15, 2) if prime is not None else None
+    return {
+        "boc_overnight": boc,
+        "prime": prime,
+        "td_mortgage_prime": td_prime,
+        "as_of": as_of or datetime.date.today().isoformat(),
+        "source": "Bank of Canada Valet API",
+    }
+
+def scrape_boc_benchmarks():
+    try:
+        r = requests.get(
+            "https://www.bankofcanada.ca/valet/observations/V39079/json?recent=5",
+            headers=HEADERS,
+            timeout=15,
+        )
+        if r.ok:
+            return parse_boc_valet_json(r.json())
+    except Exception as e:
+        print(f"[WARN] boc_valet: {e}")
+    return None
+
 def main():
-    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": [], "forum_sightings": []}
+    out = {"scraped_at": datetime.datetime.now().isoformat(), "benchmarks": None, "updates": [], "regional": [], "forum_sightings": [], "osfi": None}
     for t in BIG7_TARGETS:
         rec = {"id": t["id"], "official": {}, "ratehub": {}}
         try:
@@ -220,11 +350,14 @@ def main():
         except Exception as e:
             print(f"[WARN] regional {reg['name']}: {e}")
 
+    out["benchmarks"] = scrape_boc_benchmarks()
     out["forum_sightings"] = scrape_forums()
+    out["osfi"] = scrape_osfi_m4()
 
     with open("rates_snapshot.json", "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings).")
+    osfi_tag = out["osfi"]["as_of"] if out.get("osfi") else "fallback"
+    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings, OSFI: {osfi_tag}).")
 
 if __name__ == "__main__":
     main()

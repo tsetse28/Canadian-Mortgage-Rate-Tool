@@ -55,6 +55,43 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    @media print {
+      @page {
+        size: landscape;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header nav, #refreshAllBtn, #autoRefreshSelect, #openScraperBtn,
+      #toastContainer, #scraperModal, #editRateModal, .no-print {
+        display: none !important;
+      }
+      header {
+        position: static !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 8px 0 !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+      #mainRateTable {
+        font-size: 9px !important;
+        width: 100% !important;
+      }
+      #mainRateTable th, #mainRateTable td {
+        padding: 4px 4px !important;
+        position: static !important;
+      }
+      .shadow-sm, .shadow-md {
+        box-shadow: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -72,12 +109,13 @@
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
               Canada Mortgage Rate Intelligence
             </h1>
-            <p class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
-              <span>BoC Overnight: <strong class="text-slate-700 tabular-nums">2.75%</strong></span>
+            <p id="hdrBenchStrip" title="Live Bank of Canada Valet API (V39079 / V80691311) — auto-syncs on load & Refresh All" class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+              <span>BoC Overnight: <strong id="hdrBocRate" class="text-slate-700 tabular-nums">2.75%</strong></span>
               <span class="text-slate-300">|</span>
-              <span>Prime: <strong class="text-slate-700 tabular-nums">4.95%</strong></span>
+              <span>Prime: <strong id="hdrPrimeRate" class="text-slate-700 tabular-nums">4.95%</strong></span>
               <span class="text-slate-300 hidden sm:inline">|</span>
-              <span class="hidden sm:inline">TD Mtg Prime: <strong class="text-slate-700 tabular-nums">5.10%</strong></span>
+              <span class="hidden sm:inline">TD Mtg Prime: <strong id="hdrTdPrimeRate" class="text-slate-700 tabular-nums">5.10%</strong></span>
+              <span id="hdrBenchBadge" class="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-500">BoC Valet</span>
             </p>
           </div>
         </div>
@@ -137,7 +175,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="gridKpiStrip"></div>
 
       <!-- Controls Bar -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="no-print bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -157,6 +195,10 @@
           <button id="exportCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>Export CSV</span>
+          </button>
+          <button id="printGridBtn" type="button" title="Print or Save as PDF (Landscape)" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / PDF</span>
           </button>
           <button id="resetDataBtn" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -216,9 +258,7 @@
             <p class="text-xs text-slate-500 mb-4">Key structural drivers behind Official vs. Ratehub gaps</p>
             <div class="space-y-3 text-xs" id="channelInsightsList"></div>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
-            Ratehub Market Floor (Dec 11, 2026): <strong class="text-slate-700">4.39%</strong> 5-yr fixed &middot; <strong class="text-slate-700">3.90%</strong> 5-yr variable &middot; <strong class="text-slate-700">4.49%</strong> 3-yr fixed (insured).
-          </div>
+          <div id="channelInsightsFooter" class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500"></div>
         </div>
       </div>
     </section>
@@ -602,9 +642,15 @@
                   <i data-lucide="shield-check" class="w-4 h-4 text-blue-700"></i>
                   <span>OSFI Share Capture Check</span>
                 </h3>
-                <p class="text-[11px] text-slate-500 mt-0.5">Verify model vs. Q1 2026 OSFI / RESL market share</p>
+                <p id="osfiSubtitle" class="text-[11px] text-slate-500 mt-0.5">Verify model vs. OSFI / RESL market share</p>
               </div>
-              <span id="osfiStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 whitespace-nowrap">Calibrated</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="refreshOsfiBtn" type="button" title="Pull latest monthly OSFI M4 Consolidated Balance Sheet via Open Government Canada API" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 transition">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                  <span>Pull OSFI</span>
+                </button>
+                <span id="osfiStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 whitespace-nowrap">Calibrated</span>
+              </div>
             </div>
 
             <!-- Benchmark Basis Selector -->
@@ -612,28 +658,32 @@
               <div>
                 <label for="osfiBasisSelect" class="block text-[11px] font-semibold text-slate-600 mb-1">OSFI Benchmark</label>
                 <select id="osfiBasisSelect" class="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50">
-                  <option value="big6">Big 6 Banks (RBC 29.5%)</option>
-                  <option value="resl">Total RESL (RBC 18.4%)</option>
+                  <option id="osfiOptBig6Resl" value="big6Resl">Big 6 RESL — Mtgs + HELOC (RBC 26.5%)</option>
+                  <option id="osfiOptResl" value="resl">Total Canadian RESL (RBC 18.4%)</option>
+                  <option id="osfiOptBig6" value="big6">Big 6 Standalone Mtgs — Excl. HELOC (RBC 29.5%)</option>
                 </select>
               </div>
               <div>
                 <label for="osfiActualInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Actual Capture (%)</label>
-                <input id="osfiActualInput" type="number" step="0.1" min="5" max="60" value="30.2" class="w-full text-xs font-bold tabular-nums border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <input id="osfiActualInput" type="number" step="0.1" min="5" max="60" value="27.2" class="w-full text-xs font-bold tabular-nums border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
             </div>
 
             <!-- Calibration Readout -->
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs" id="osfiCalibrationBox"></div>
 
-            <!-- Verified OSFI / Q1 2026 Peer Balances -->
+            <!-- Dynamic OSFI Peer Balances -->
             <div>
-              <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Verified Q1 2026 OSFI / RESL Share</div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div id="osfiPeerHeading" class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">OSFI / RESL Share</div>
+                <button id="toggleEditOsfiBtn" type="button" class="text-[10px] font-bold text-blue-700 hover:underline">Edit $B</button>
+              </div>
               <div class="space-y-1.5 text-[11px]" id="osfiPeerBars"></div>
             </div>
           </div>
 
-          <div class="pt-2.5 border-t border-slate-100 text-[10px] text-slate-500 leading-relaxed">
-            Source: OSFI M4 / Q1 2026 Bank Filings ($1.55T Big 6 residential mortgages; $2.70T total Canadian RESL). RBC holds $457.6B mortgages / $495.8B RESL.
+          <div id="osfiSourceFooter" class="pt-2.5 border-t border-slate-100 text-[10px] text-slate-500 leading-relaxed">
+            Source: OSFI M4 Open Government API / Bank Filings. Click "Pull OSFI" or Refresh All to sync latest monthly release.
           </div>
         </div>
       </div>
@@ -1322,10 +1372,21 @@
         target: 10,
         lastMoves: []
       },
-      osfi: {
-        basis: 'big6',
-        actualCapture: 30.2
+      benchmarks: {
+        bocOvernight: 2.75,
+        prime: 4.95,
+        tdMortgagePrime: 5.10,
+        asOf: '2026-12-09',
+        asOfIso: '2026-12-09',
+        source: 'BoC Policy'
       },
+      osfi: {
+        basis: 'big6Resl',
+        actualCapture: 27.2,
+        editing: false,
+        refreshing: false
+      },
+      osfiBenchmarks: null,
       rollon: {
         acquisition: {
           normalVolPct: 70,
@@ -1393,6 +1454,12 @@
         localStorage.setItem('ca_mortgage_rates_v2', JSON.stringify(state.institutions));
         localStorage.setItem('ca_mortgage_regional_v1', JSON.stringify(state.regional));
         localStorage.setItem('ca_mortgage_refresh_cfg_v1', JSON.stringify(state.refreshCfg));
+        if (state.osfiBenchmarks) {
+          localStorage.setItem('ca_mortgage_osfi_v2', JSON.stringify(state.osfiBenchmarks));
+        }
+        if (state.benchmarks) {
+          localStorage.setItem('ca_mortgage_benchmarks_v3', JSON.stringify(state.benchmarks));
+        }
       } catch (e) {}
     }
     function loadSavedState() {
@@ -1408,7 +1475,7 @@
                 ...base,
                 ...saved,
                 official: { ...base.official, ...(saved.official || {}) },
-                ratehub: { ...base.ratehub, ...(saved.ratehub || {}) }
+                ratehub: { fixed1: null, fixed2: null, fixed3: null, fixed4: null, fixed5: null, fixed7: null, fixed10: null, var5: null, ...base.ratehub, ...(saved.ratehub || {}) }
               };
             });
           }
@@ -1432,6 +1499,20 @@
           const cfgParsed = JSON.parse(cfgRaw);
           if (cfgParsed && typeof cfgParsed === 'object') {
             state.refreshCfg = { ...state.refreshCfg, ...cfgParsed };
+          }
+        }
+        const osfiRaw = localStorage.getItem('ca_mortgage_osfi_v2');
+        if (osfiRaw) {
+          const osfiParsed = JSON.parse(osfiRaw);
+          if (osfiParsed && osfiParsed.big6Resl && Array.isArray(osfiParsed.big6Resl.peers)) {
+            state.osfiBenchmarks = osfiParsed;
+          }
+        }
+        const benchRaw = localStorage.getItem('ca_mortgage_benchmarks_v3');
+        if (benchRaw) {
+          const benchParsed = JSON.parse(benchRaw);
+          if (benchParsed && typeof benchParsed.prime === 'number' && typeof benchParsed.bocOvernight === 'number') {
+            state.benchmarks = { ...state.benchmarks, ...benchParsed };
           }
         }
       } catch (e) {}
@@ -1497,14 +1578,14 @@
         {
           label: 'Lowest Ratehub 5-Yr Fixed',
           value: rh5[0] ? fmtRate(rh5[0].val) : '—',
-          sub: rh5[0] ? `${rh5[0].name} (vs. 4.39% Market Floor)` : '',
+          sub: rh5[0] ? `${rh5[0].name} (Big 7 avg ${fmtRate(rh5.reduce((s, x) => s + x.val, 0) / rh5.length)})` : '',
           accent: 'text-emerald-700',
           badge: 'Ratehub'
         },
         {
           label: 'Lowest Ratehub 5-Yr Variable',
           value: rhVar[0] ? fmtRate(rhVar[0].val) : '—',
-          sub: rhVar[0] ? `${rhVar[0].name} (vs. 3.90% Market Floor)` : '',
+          sub: rhVar[0] ? `${rhVar[0].name} (Big 7 avg ${fmtRate(rhVar.reduce((s, x) => s + x.val, 0) / rhVar.length)})` : '',
           accent: 'text-emerald-700',
           badge: 'Variable'
         },
@@ -1541,8 +1622,13 @@
         case 'official_fixed7': return inst.official.fixed7 ?? 99;
         case 'official_fixed10': return inst.official.fixed10 ?? 99;
         case 'official_var5Unins': return bestOfficial5Var(inst) ?? 99;
+        case 'rh_fixed1': return inst.ratehub.fixed1 ?? 99;
+        case 'rh_fixed2': return inst.ratehub.fixed2 ?? 99;
         case 'rh_fixed3': return inst.ratehub.fixed3 ?? 99;
+        case 'rh_fixed4': return inst.ratehub.fixed4 ?? 99;
         case 'rh_fixed5': return inst.ratehub.fixed5 ?? 99;
+        case 'rh_fixed7': return inst.ratehub.fixed7 ?? 99;
+        case 'rh_fixed10': return inst.ratehub.fixed10 ?? 99;
         case 'rh_var5': return inst.ratehub.var5 ?? 99;
         case 'gap5': {
           const off = bestOfficial5Fixed(inst);
@@ -1566,7 +1652,7 @@
       };
 
       const officialColsCount = (showShort ? 3 : 0) + (showFixed5 ? 3 : 0) + (showLong ? 2 : 0) + (showVar5 ? 2 : 0);
-      const ratehubColsCount = (showShort ? 1 : 0) + (showFixed5 ? 1 : 0) + (showVar5 ? 1 : 0);
+      const ratehubColsCount = (showShort ? 3 : 0) + (showFixed5 ? 2 : 0) + (showLong ? 2 : 0) + (showVar5 ? 1 : 0);
 
       document.getElementById('mainRateThead').innerHTML = `
         <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider">
@@ -1586,8 +1672,13 @@
           ${showLong ? th('10-Yr', 'official_fixed10', 'right', 'bg-blue-50/30' + (!showVar5 ? ' border-r border-slate-200' : '')) : ''}
           ${showVar5 ? th('5-Yr Var', 'official_var5Unins', 'right', 'bg-blue-50/30') : ''}
           ${showVar5 ? `<th class="py-2.5 px-2.5 text-right bg-blue-50/30 border-r border-slate-200 whitespace-nowrap">5-Yr Var Ins.</th>` : ''}
-          ${showShort ? th('3-Yr Fix', 'rh_fixed3', 'right', 'bg-emerald-50/30' + (!showFixed5 && !showVar5 ? ' border-r border-slate-200' : '')) : ''}
-          ${showFixed5 ? th('5-Yr Fix', 'rh_fixed5', 'right', 'bg-emerald-50/30' + (!showVar5 ? ' border-r border-slate-200' : '')) : ''}
+          ${showShort ? th('1-Yr', 'rh_fixed1', 'right', 'bg-emerald-50/30') : ''}
+          ${showShort ? th('2-Yr', 'rh_fixed2', 'right', 'bg-emerald-50/30') : ''}
+          ${showShort ? th('3-Yr', 'rh_fixed3', 'right', 'bg-emerald-50/30' + (!showFixed5 && !showLong && !showVar5 ? ' border-r border-slate-200' : '')) : ''}
+          ${showFixed5 ? th('4-Yr', 'rh_fixed4', 'right', 'bg-emerald-50/30') : ''}
+          ${showFixed5 ? th('5-Yr', 'rh_fixed5', 'right', 'bg-emerald-50/30' + (!showLong && !showVar5 ? ' border-r border-slate-200' : '')) : ''}
+          ${showLong ? th('7-Yr', 'rh_fixed7', 'right', 'bg-emerald-50/30') : ''}
+          ${showLong ? th('10-Yr', 'rh_fixed10', 'right', 'bg-emerald-50/30' + (!showVar5 ? ' border-r border-slate-200' : '')) : ''}
           ${showVar5 ? th('5-Yr Var', 'rh_var5', 'right', 'bg-emerald-50/30 border-r border-slate-200') : ''}
         </tr>
       `;
@@ -1608,8 +1699,13 @@
         off10: minOf(i => i.official.fixed10),
         offVu: minOf(i => i.official.var5Unins),
         offVi: minOf(i => i.official.var5Ins),
+        rh1: minOf(i => i.ratehub.fixed1),
+        rh2: minOf(i => i.ratehub.fixed2),
         rh3: minOf(i => i.ratehub.fixed3),
+        rh4: minOf(i => i.ratehub.fixed4),
         rh5: minOf(i => i.ratehub.fixed5),
+        rh7: minOf(i => i.ratehub.fixed7),
+        rh10: minOf(i => i.ratehub.fixed10),
         rhV: minOf(i => i.ratehub.var5)
       };
 
@@ -1667,9 +1763,14 @@
             ${showLong ? cell(inst, 'official', 'fixed10', inst.official.fixed10, mins.off10, !showVar5 ? 'border-r border-slate-200' : '') : ''}
             ${showVar5 ? cell(inst, 'official', 'var5Unins', inst.official.var5Unins, mins.offVu) : ''}
             ${showVar5 ? cell(inst, 'official', 'var5Ins', inst.official.var5Ins, mins.offVi, 'border-r border-slate-200') : ''}
-            ${showShort ? cell(inst, 'ratehub', 'fixed3', inst.ratehub.fixed3, mins.rh3, !showFixed5 && !showVar5 ? 'border-r border-slate-200' : '') : ''}
-            ${showFixed5 ? cell(inst, 'ratehub', 'fixed5', inst.ratehub.fixed5, mins.rh5, !showVar5 ? 'border-r border-slate-200' : '') : ''}
-            ${showVar5 ? cell(inst, 'ratehub', 'var5', inst.ratehub.var5, mins.rhV, 'border-r border-slate-200') : ''}
+            ${showShort ? cell(inst, 'ratehub', 'fixed1', inst.ratehub.fixed1 ?? null, mins.rh1) : ''}
+            ${showShort ? cell(inst, 'ratehub', 'fixed2', inst.ratehub.fixed2 ?? null, mins.rh2) : ''}
+            ${showShort ? cell(inst, 'ratehub', 'fixed3', inst.ratehub.fixed3 ?? null, mins.rh3, !showFixed5 && !showLong && !showVar5 ? 'border-r border-slate-200' : '') : ''}
+            ${showFixed5 ? cell(inst, 'ratehub', 'fixed4', inst.ratehub.fixed4 ?? null, mins.rh4) : ''}
+            ${showFixed5 ? cell(inst, 'ratehub', 'fixed5', inst.ratehub.fixed5 ?? null, mins.rh5, !showLong && !showVar5 ? 'border-r border-slate-200' : '') : ''}
+            ${showLong ? cell(inst, 'ratehub', 'fixed7', inst.ratehub.fixed7 ?? null, mins.rh7) : ''}
+            ${showLong ? cell(inst, 'ratehub', 'fixed10', inst.ratehub.fixed10 ?? null, mins.rh10, !showVar5 ? 'border-r border-slate-200' : '') : ''}
+            ${showVar5 ? cell(inst, 'ratehub', 'var5', inst.ratehub.var5 ?? null, mins.rhV, 'border-r border-slate-200') : ''}
             <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">${gapBadge}</td>
           </tr>
         `;
@@ -1765,30 +1866,80 @@
     }
 
     function renderChannelInsights() {
+      const insts = state.institutions;
+      const rbc = insts.find(i => i.id === 'rbc');
+
+      const sortedBy = (fn) => insts
+        .map(i => ({ inst: i, val: fn(i) }))
+        .filter(x => x.val !== null && x.val !== undefined && !isNaN(x.val))
+        .sort((a, b) => a.val - b.val);
+
+      const bestRh5 = sortedBy(i => i.ratehub.fixed5);
+      const bestRh3 = sortedBy(i => i.ratehub.fixed3);
+      const bestRhVar = sortedBy(i => i.ratehub.var5);
+      const bestOff5Unins = sortedBy(i => i.official.fixed5Unins);
+      const bestOff5 = sortedBy(i => bestOfficial5Fixed(i));
+
+      // Widest Official vs Ratehub compression
+      const gaps = insts.map(i => {
+        const off = bestOfficial5Fixed(i);
+        const rh = i.ratehub.fixed5;
+        return { inst: i, off, rh, gap: (off !== null && rh !== null) ? Math.round((rh - off) * 100) : null };
+      }).filter(x => x.gap !== null).sort((a, b) => a.gap - b.gap);
+      const widest = gaps[0];
+
+      // RBC parity insight
+      const rbcOff5 = rbc ? bestOfficial5Fixed(rbc) : null;
+      const rbcRh5 = rbc ? rbc.ratehub.fixed5 : null;
+      const rbcOffV = rbc ? bestOfficial5Var(rbc) : null;
+      const rbcRhV = rbc ? rbc.ratehub.var5 : null;
+      const rbcGap = (rbcOff5 !== null && rbcRh5 !== null) ? Math.round((rbcRh5 - rbcOff5) * 100) : null;
+
+      // Prime outlier detection
+      const minPrime = Math.min(...insts.map(i => i.prime));
+      const primeOutliers = insts.filter(i => i.prime > minPrime + 0.001);
+
+      // 5-Yr Fixed dispersion across Big 7 (best official)
+      const disp5Bps = bestOff5.length >= 2 ? Math.round((bestOff5[bestOff5.length - 1].val - bestOff5[0].val) * 100) : 0;
+
       const items = [
         {
-          title: 'RBC Direct-Only Parity',
-          body: 'RBC does not use mortgage brokers, so Official insured specials (4.84% 5-yr fixed, 4.35% variable) match Ratehub 1:1 (0 bps gap).'
+          title: `RBC Direct Channel (${rbcGap !== null ? fmtBps(rbcGap) : 'N/A'} Gap)`,
+          body: rbc
+            ? `RBC Official 5-yr fixed is ${fmtRate(rbcOff5)} vs. ${fmtRate(rbcRh5)} on Ratehub, and 5-yr variable is ${fmtRate(rbcOffV)} vs. ${fmtRate(rbcRhV)} (${rbcGap === 0 ? '1:1 direct-only parity' : `${fmtBps(rbcGap)} channel spread`}).`
+            : 'RBC rate data unavailable.'
         },
         {
-          title: 'Scotiabank Broker Compression (-115 bps)',
-          body: 'Scotiabank posts 6.19% fixed / 5.40% variable publicly online while pricing 5.04% fixed / 4.25% variable via broker channels.'
+          title: widest ? `Widest Channel Gap: ${widest.inst.short} (${fmtBps(widest.gap)})` : 'Official vs. Ratehub Spread',
+          body: widest
+            ? `${widest.inst.name} posts ${fmtRate(widest.off)} official 5-yr fixed vs. ${fmtRate(widest.rh)} on Ratehub (${fmtBps(widest.gap)}), with 5-yr variable at ${fmtRate(bestOfficial5Var(widest.inst))} official vs. ${fmtRate(widest.inst.ratehub.var5)} Ratehub.`
+            : 'Edit or refresh rates to compare Official vs. Ratehub spreads.'
         },
         {
-          title: 'TD Mortgage Prime Premium (+15 bps)',
-          body: 'TD quotes variable mortgages off its 5.10% Mortgage Prime rather than 4.95% standard prime, widening its Ratehub broker discount (-30 bps).'
+          title: `Big 7 Leaders (${bestRh5[0] ? bestRh5[0].inst.short : '—'} Fix · ${bestRhVar[0] ? bestRhVar[0].inst.short : '—'} Var)`,
+          body: `${bestRh5[0] ? `${bestRh5[0].inst.short} leads Ratehub 5-yr fixed at ${fmtRate(bestRh5[0].val)}` : 'No Ratehub 5-yr fixed'}, ${bestRhVar[0] ? `${bestRhVar[0].inst.short} leads Ratehub 5-yr variable at ${fmtRate(bestRhVar[0].val)}` : 'no variable quote'}, and ${bestOff5Unins[0] ? `${bestOff5Unins[0].inst.short} leads official uninsured 5-yr fixed at ${fmtRate(bestOff5Unins[0].val)}` : 'no uninsured quote'}.`
         },
         {
-          title: 'Desjardins & NBC Quebec Pressure',
-          body: 'NBC leads Big 6 on Ratehub 5-yr variable (4.00%), while Desjardins leads on official uninsured 5-yr fixed (5.09%).'
+          title: primeOutliers.length
+            ? `${primeOutliers[0].short} Prime Spread (+${Math.round((primeOutliers[0].prime - minPrime) * 100)} bps)`
+            : `Big 7 5-Yr Fixed Dispersion (${disp5Bps} bps)`,
+          body: primeOutliers.length
+            ? `${primeOutliers.map(p => `${p.short} (${p.prime.toFixed(2)}%)`).join(', ')} quotes variable rates off a higher prime than peers (${minPrime.toFixed(2)}%). Big 7 best official 5-yr fixed spans ${fmtRate(bestOff5[0]?.val)} to ${fmtRate(bestOff5[bestOff5.length - 1]?.val)} (${disp5Bps} bps range).`
+            : `All 7 institutions share a ${minPrime.toFixed(2)}% prime rate; best official 5-yr fixed spans ${fmtRate(bestOff5[0]?.val)} to ${fmtRate(bestOff5[bestOff5.length - 1]?.val)} (${disp5Bps} bps range).`
         }
       ];
+
       document.getElementById('channelInsightsList').innerHTML = items.map(it => `
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
           <div class="font-bold text-slate-800 mb-0.5">${it.title}</div>
           <p class="text-slate-600 leading-relaxed">${it.body}</p>
         </div>
       `).join('');
+
+      const footerEl = document.getElementById('channelInsightsFooter');
+      if (footerEl) {
+        footerEl.innerHTML = `Live Big 7 Ratehub Floor: <strong class="text-slate-700">${bestRh5[0] ? `${fmtRate(bestRh5[0].val)} (${bestRh5[0].inst.short})` : '—'}</strong> 5-yr fixed &middot; <strong class="text-slate-700">${bestRhVar[0] ? `${fmtRate(bestRhVar[0].val)} (${bestRhVar[0].inst.short})` : '—'}</strong> 5-yr variable &middot; <strong class="text-slate-700">${bestRh3[0] ? `${fmtRate(bestRh3[0].val)} (${bestRh3[0].inst.short})` : '—'}</strong> 3-yr fixed.`;
+      }
     }
 
     // =========================================================================
@@ -2159,7 +2310,12 @@
         if (vUnins !== null && vUnins !== undefined && !isNaN(vUnins)) { inst.official.var5Unins = Number(vUnins); applied++; }
         if (parsed.var5Ins !== null && parsed.var5Ins !== undefined && !isNaN(parsed.var5Ins)) { inst.official.var5Ins = Number(parsed.var5Ins); applied++; }
       } else {
-        if (parsed.fixed3) { inst.ratehub.fixed3 = Number(parsed.fixed3); applied++; }
+        ['fixed1', 'fixed2', 'fixed3', 'fixed4', 'fixed7', 'fixed10'].forEach(k => {
+          if (parsed[k] !== null && parsed[k] !== undefined && !isNaN(parsed[k])) {
+            inst.ratehub[k] = Number(parsed[k]);
+            applied++;
+          }
+        });
         const f5 = parsed.fixed5 ?? parsed.fixed5Ins ?? parsed.fixed5Unins;
         if (f5) { inst.ratehub.fixed5 = Number(f5); applied++; }
         const v5 = parsed.var5Ins ?? parsed.var5;
@@ -2260,6 +2416,13 @@
         throw new Error('Unrecognized JSON schema');
       }
 
+      if (data && typeof data === 'object' && data.benchmarks) {
+        applyBenchmarksPayload(data.benchmarks);
+      }
+      let osfiUpdated = false;
+      if (data && typeof data === 'object' && data.osfi && Array.isArray(data.osfi.big6) && data.osfi.big6.length >= 5) {
+        osfiUpdated = applyOsfiPayload(data.osfi);
+      }
       if (state.refreshCfg.autoSyncRollon) {
         syncRollonFromRbc(true);
       }
@@ -2267,7 +2430,7 @@
       updateLastSyncDisplay();
       saveState();
       renderAll();
-      return { bankUpdates, regUpdates };
+      return { bankUpdates, regUpdates, osfiUpdated };
     }
 
     function appendScrapeLog(msg, tone = 'info') {
@@ -2413,6 +2576,16 @@
         }
 
         const totalUpdated = updatedBanks + updatedRegional;
+        const bocLiveOk = await fetchLiveBocBenchmarks({ silent: true });
+        if (bocLiveOk) {
+          appendScrapeLog(`[Benchmarks] Synced Bank of Canada Valet API (BoC ${state.benchmarks.bocOvernight.toFixed(2)}% | Prime ${state.benchmarks.prime.toFixed(2)}% | TD Mtg Prime ${state.benchmarks.tdMortgagePrime.toFixed(2)}%).`, 'ok');
+          totalUpdated++;
+        }
+        const osfiLiveOk = await fetchLiveOsfiM4({ silent: true });
+        if (osfiLiveOk) {
+          appendScrapeLog(`[Tab 3 OSFI] Synced live OSFI M4 residential mortgage shares (${getOsfiBenchmarks().asOf}).`, 'ok');
+          totalUpdated++;
+        }
         state.refreshCfg.lastRefreshedAt = new Date().toLocaleTimeString();
         updateLastSyncDisplay();
         saveState();
@@ -2648,8 +2821,138 @@ def scrape_forums():
 
     return found[:120]
 
+OSFI_M4_RESOURCE_ID = "d0f6040e-671c-4301-a235-e9e7ba164604"
+OSFI_BIG6_MAP = [
+    ("RBC", "Royal Bank of Canada"),
+    ("TD", "Toronto-Dominion Bank"),
+    ("Scotiabank", "Bank of Nova Scotia"),
+    ("CIBC", "Canadian Imperial Bank of Commerce"),
+    ("BMO", "Bank of Montreal"),
+    ("National Bank", "National Bank of Canada"),
+]
+
+def _format_osfi_month(iso_date):
+    try:
+        dt = datetime.datetime.strptime(str(iso_date)[:10], "%Y-%m-%d")
+        return dt.strftime("%b %Y")
+    except Exception:
+        return str(iso_date)
+
+def _norm_osfi_billions(raw_val):
+    try:
+        v = float(str(raw_val).replace(",", "").strip())
+    except Exception:
+        return None
+    if v <= 0:
+        return None
+    if v > 10_000_000:
+        return round(v / 1_000_000.0, 1)  # $000s -> $B
+    if v > 10_000:
+        return round(v / 1_000.0, 1)      # $M -> $B
+    return round(v, 1)
+
+def parse_osfi_m4_records(records):
+    by_month = {}
+    for rec in records:
+        month = str(rec.get("Calendar Month/Mois civil") or "").strip()
+        fi = str(rec.get("Total All Banks/Total Industry Groups/FIs") or "").strip()
+        val_b = _norm_osfi_billions(rec.get("Measure Value/Valeur de mesure"))
+        if not month or not fi or val_b is None:
+            continue
+        fi_low = fi.lower()
+        for short_name, full_match in OSFI_BIG6_MAP:
+            if full_match.lower() in fi_low:
+                by_month.setdefault(month, {})[short_name] = val_b
+                break
+    valid_months = sorted([m for m, d in by_month.items() if len(d) >= 5], reverse=True)
+    if not valid_months:
+        return None
+    latest = valid_months[0]
+    peers = [{"name": k, "balB": by_month[latest][k]} for k, _ in OSFI_BIG6_MAP if k in by_month[latest]]
+    peers.sort(key=lambda x: x["balB"], reverse=True)
+    return {
+        "as_of": _format_osfi_month(latest),
+        "as_of_iso": latest,
+        "source": "OSFI M4 Open Government API (DPA 7770)",
+        "big6": peers,
+    }
+
+def scrape_osfi_m4():
+    cur_year = datetime.datetime.now().year
+    url = "https://open.canada.ca/data/en/api/3/action/datastore_search"
+    for yr in [str(cur_year), str(cur_year - 1)]:
+        try:
+            params = {
+                "resource_id": OSFI_M4_RESOURCE_ID,
+                "filters": json.dumps({
+                    "Calendar Year/Annee civile": yr,
+                    "Data Point Address/Adresse de point de donnee": "7770",
+                }),
+                "limit": 2000,
+            }
+            r = requests.get(url, params=params, headers=HEADERS, timeout=25)
+            if r.ok:
+                recs = (r.json().get("result") or {}).get("records") or []
+                parsed = parse_osfi_m4_records(recs)
+                if parsed:
+                    return parsed
+        except Exception as e:
+            print(f"[WARN] osfi_m4 ({yr}): {e}")
+    return None
+
+def parse_boc_valet_json(payload):
+    obs = payload.get("observations") or []
+    if not obs:
+        return None
+    boc = None
+    prime = None
+    as_of = None
+    for row in reversed(obs):
+        if boc is None and row.get("V39079", {}).get("v") not in (None, ""):
+            try:
+                boc = round(float(row["V39079"]["v"]), 2)
+                as_of = as_of or row.get("d")
+            except Exception:
+                pass
+        if prime is None and row.get("V80691311", {}).get("v") not in (None, ""):
+            try:
+                prime = round(float(row["V80691311"]["v"]), 2)
+                as_of = as_of or row.get("d")
+            except Exception:
+                pass
+        if boc is not None and prime is not None:
+            break
+    if boc is None and prime is None:
+        return None
+    # V80691311 (Prime) is weekly (Wednesdays) and lags BoC decision days; align to BoC + 2.20% when stale
+    if boc is not None:
+        implied_prime = round(boc + 2.20, 2)
+        if prime is None or abs(prime - implied_prime) >= 0.10:
+            prime = implied_prime
+    td_prime = round(prime + 0.15, 2) if prime is not None else None
+    return {
+        "boc_overnight": boc,
+        "prime": prime,
+        "td_mortgage_prime": td_prime,
+        "as_of": as_of or datetime.date.today().isoformat(),
+        "source": "Bank of Canada Valet API",
+    }
+
+def scrape_boc_benchmarks():
+    try:
+        r = requests.get(
+            "https://www.bankofcanada.ca/valet/observations/V39079/json?recent=5",
+            headers=HEADERS,
+            timeout=15,
+        )
+        if r.ok:
+            return parse_boc_valet_json(r.json())
+    except Exception as e:
+        print(f"[WARN] boc_valet: {e}")
+    return None
+
 def main():
-    out = {"scraped_at": datetime.datetime.now().isoformat(), "updates": [], "regional": [], "forum_sightings": []}
+    out = {"scraped_at": datetime.datetime.now().isoformat(), "benchmarks": None, "updates": [], "regional": [], "forum_sightings": [], "osfi": None}
     for t in BIG7_TARGETS:
         rec = {"id": t["id"], "official": {}, "ratehub": {}}
         try:
@@ -2676,11 +2979,14 @@ def main():
         except Exception as e:
             print(f"[WARN] regional {reg['name']}: {e}")
 
+    out["benchmarks"] = scrape_boc_benchmarks()
     out["forum_sightings"] = scrape_forums()
+    out["osfi"] = scrape_osfi_m4()
 
     with open("rates_snapshot.json", "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings).")
+    osfi_tag = out["osfi"]["as_of"] if out.get("osfi") else "fallback"
+    print(f"Saved rates_snapshot.json ({len(out['updates'])} Big 7, {len(out['regional'])} Regional, {len(out['forum_sightings'])} Forum sightings, OSFI: {osfi_tag}).")
 
 if __name__ == "__main__":
     main()
@@ -2702,11 +3008,18 @@ if __name__ == "__main__":
     }
 
     function exportCsv() {
-      const headers = ['Institution', 'Prime', 'Official_1Yr_Fixed', 'Official_2Yr_Fixed', 'Official_3Yr_Fixed', 'Official_4Yr_Fixed', 'Official_5Yr_Fixed_Unins', 'Official_5Yr_Fixed_Ins', 'Official_7Yr_Fixed', 'Official_10Yr_Fixed', 'Official_5Yr_Var_Unins', 'Official_5Yr_Var_Ins', 'Ratehub_3Yr_Fixed', 'Ratehub_5Yr_Fixed', 'Ratehub_5Yr_Var'];
+      const headers = [
+        'Institution', 'Prime',
+        'Official_1Yr_Fixed', 'Official_2Yr_Fixed', 'Official_3Yr_Fixed', 'Official_4Yr_Fixed', 'Official_5Yr_Fixed_Unins', 'Official_5Yr_Fixed_Ins', 'Official_7Yr_Fixed', 'Official_10Yr_Fixed', 'Official_5Yr_Var_Unins', 'Official_5Yr_Var_Ins',
+        'Ratehub_1Yr_Fixed', 'Ratehub_2Yr_Fixed', 'Ratehub_3Yr_Fixed', 'Ratehub_4Yr_Fixed', 'Ratehub_5Yr_Fixed', 'Ratehub_7Yr_Fixed', 'Ratehub_10Yr_Fixed', 'Ratehub_5Yr_Var'
+      ];
       const rows = state.institutions.map(i => [
-        `"${i.name}"`, i.prime, i.official.fixed1 ?? '', i.official.fixed2 ?? '', i.official.fixed3 ?? '', i.official.fixed4 ?? '',
+        `"${i.name}"`, i.prime,
+        i.official.fixed1 ?? '', i.official.fixed2 ?? '', i.official.fixed3 ?? '', i.official.fixed4 ?? '',
         i.official.fixed5Unins ?? '', i.official.fixed5Ins ?? '', i.official.fixed7 ?? '', i.official.fixed10 ?? '',
-        i.official.var5Unins ?? '', i.official.var5Ins ?? '', i.ratehub.fixed3 ?? '', i.ratehub.fixed5 ?? '', i.ratehub.var5 ?? ''
+        i.official.var5Unins ?? '', i.official.var5Ins ?? '',
+        i.ratehub.fixed1 ?? '', i.ratehub.fixed2 ?? '', i.ratehub.fixed3 ?? '', i.ratehub.fixed4 ?? '',
+        i.ratehub.fixed5 ?? '', i.ratehub.fixed7 ?? '', i.ratehub.fixed10 ?? '', i.ratehub.var5 ?? ''
       ].join(','));
       const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
@@ -2996,34 +3309,254 @@ if __name__ == "__main__":
       });
     }
 
-    // Verified Q1 2026 OSFI / RESL Market Share Benchmarks
-    const OSFI_BENCHMARKS = {
-      big6: {
-        label: 'Big 6 Chartered Bank Mortgages ($1.55T)',
-        rbcBaseline: 29.5,
-        peers: [
-          { name: 'RBC', share: 29.5, bal: '$457.6B', color: '#0051A5' },
-          { name: 'Scotiabank', share: 20.3, bal: '$314.7B', color: '#EC111A' },
-          { name: 'CIBC', share: 17.6, bal: '$273.4B', color: '#C41F3E' },
-          { name: 'TD', share: 16.9, bal: '$261.9B', color: '#008A00' },
-          { name: 'BMO', share: 10.4, bal: '$162.1B', color: '#0079C1' },
-          { name: 'National Bank', share: 5.3, bal: '$81.6B', color: '#E41C23' }
-        ]
-      },
-      resl: {
-        label: 'Total Canadian RESL Market ($2.70T)',
-        rbcBaseline: 18.4,
-        peers: [
-          { name: 'RBC', share: 18.4, bal: '$495.8B', color: '#0051A5' },
-          { name: 'TD', share: 15.5, bal: '$418.4B', color: '#008A00' },
-          { name: 'Scotiabank', share: 12.5, bal: '$338.0B', color: '#EC111A' },
-          { name: 'CIBC', share: 10.9, bal: '$292.8B', color: '#C41F3E' },
-          { name: 'BMO', share: 8.0, bal: '$214.7B', color: '#0079C1' },
-          { name: 'Desjardins', share: 7.4, bal: '$198.9B', color: '#00874E' },
-          { name: 'National Bank', share: 4.2, bal: '$113.6B', color: '#E41C23' }
-        ]
-      }
+    // Dynamic OSFI / RESL Market Share Benchmarks (Fallback: Verified Q1 2026; auto-updates via OSFI M4 API or rates_snapshot.json)
+    const OSFI_BANK_COLORS = {
+      RBC: '#0051A5',
+      TD: '#008A00',
+      Scotiabank: '#EC111A',
+      CIBC: '#C41F3E',
+      BMO: '#0079C1',
+      Desjardins: '#00874E',
+      'National Bank': '#E41C23'
     };
+
+    function createDefaultOsfiBenchmarks() {
+      return recomputeOsfiBenchmarks({
+        asOf: 'Q1 2026',
+        sourceLabel: 'OSFI M4 / Bank Filings (RESL includes HELOC / TD Home Equity FlexLine)',
+        nonBig7ReslB: 627.8,
+        big6Resl: {
+          peers: [
+            { name: 'RBC', balB: 495.8, color: '#0051A5' },
+            { name: 'TD', balB: 418.4, color: '#008A00' },
+            { name: 'Scotiabank', balB: 338.0, color: '#EC111A' },
+            { name: 'CIBC', balB: 292.8, color: '#C41F3E' },
+            { name: 'BMO', balB: 214.7, color: '#0079C1' },
+            { name: 'National Bank', balB: 113.6, color: '#E41C23' }
+          ]
+        },
+        big6: {
+          peers: [
+            { name: 'RBC', balB: 457.6, color: '#0051A5' },
+            { name: 'Scotiabank', balB: 314.7, color: '#EC111A' },
+            { name: 'CIBC', balB: 273.4, color: '#C41F3E' },
+            { name: 'TD', balB: 261.9, color: '#008A00' },
+            { name: 'BMO', balB: 162.1, color: '#0079C1' },
+            { name: 'National Bank', balB: 81.6, color: '#E41C23' }
+          ]
+        },
+        resl: {
+          peers: [
+            { name: 'RBC', balB: 495.8, color: '#0051A5' },
+            { name: 'TD', balB: 418.4, color: '#008A00' },
+            { name: 'Scotiabank', balB: 338.0, color: '#EC111A' },
+            { name: 'CIBC', balB: 292.8, color: '#C41F3E' },
+            { name: 'BMO', balB: 214.7, color: '#0079C1' },
+            { name: 'Desjardins', balB: 198.9, color: '#00874E' },
+            { name: 'National Bank', balB: 113.6, color: '#E41C23' }
+          ]
+        }
+      });
+    }
+
+    function recomputeOsfiBenchmarks(bm) {
+      // 1. Big 6 RESL (Mortgages + HELOCs — apples-to-apples including TD FlexLine)
+      const big6ReslTotal = bm.big6Resl.peers.reduce((s, p) => s + (Number(p.balB) || 0), 0);
+      bm.big6Resl.totalB = big6ReslTotal;
+      bm.big6Resl.peers = bm.big6Resl.peers
+        .map(p => {
+          const balB = Number(p.balB) || 0;
+          return {
+            ...p,
+            balB,
+            bal: `$${balB.toFixed(1)}B`,
+            share: big6ReslTotal > 0 ? Number(((balB / big6ReslTotal) * 100).toFixed(1)) : 0,
+            color: p.color || OSFI_BANK_COLORS[p.name] || '#475569'
+          };
+        })
+        .sort((a, b) => b.balB - a.balB);
+      const rbcBig6Resl = bm.big6Resl.peers.find(p => p.name === 'RBC');
+      bm.big6Resl.rbcBaseline = rbcBig6Resl ? rbcBig6Resl.share : 26.5;
+      bm.big6Resl.label = `Big 6 RESL — Mtgs + HELOC ($${(big6ReslTotal / 1000).toFixed(2)}T)`;
+
+      // 2. Big 6 Standalone Mortgages (Excl. HELOCs)
+      const big6Total = bm.big6.peers.reduce((s, p) => s + (Number(p.balB) || 0), 0);
+      bm.big6.totalB = big6Total;
+      bm.big6.peers = bm.big6.peers
+        .map(p => {
+          const balB = Number(p.balB) || 0;
+          return {
+            ...p,
+            balB,
+            bal: `$${balB.toFixed(1)}B`,
+            share: big6Total > 0 ? Number(((balB / big6Total) * 100).toFixed(1)) : 0,
+            color: p.color || OSFI_BANK_COLORS[p.name] || '#475569'
+          };
+        })
+        .sort((a, b) => b.balB - a.balB);
+      const rbcBig6 = bm.big6.peers.find(p => p.name === 'RBC');
+      bm.big6.rbcBaseline = rbcBig6 ? rbcBig6.share : 29.5;
+      bm.big6.label = `Big 6 Standalone Mortgages ($${(big6Total / 1000).toFixed(2)}T)`;
+
+      // 3. Total Canadian RESL Market (Big 6 + Desjardins + Credit Unions / Monolines)
+      const big7ReslSum = bm.resl.peers.reduce((s, p) => s + (Number(p.balB) || 0), 0);
+      const nonBig7 = Number(bm.nonBig7ReslB) || 627.8;
+      const reslTotal = big7ReslSum + nonBig7;
+      bm.resl.totalB = reslTotal;
+      bm.resl.peers = bm.resl.peers
+        .map(p => {
+          const balB = Number(p.balB) || 0;
+          return {
+            ...p,
+            balB,
+            bal: `$${balB.toFixed(1)}B`,
+            share: reslTotal > 0 ? Number(((balB / reslTotal) * 100).toFixed(1)) : 0,
+            color: p.color || OSFI_BANK_COLORS[p.name] || '#475569'
+          };
+        })
+        .sort((a, b) => b.balB - a.balB);
+      const rbcResl = bm.resl.peers.find(p => p.name === 'RBC');
+      bm.resl.rbcBaseline = rbcResl ? rbcResl.share : 18.4;
+      bm.resl.label = `Total Canadian RESL Market ($${(reslTotal / 1000).toFixed(2)}T)`;
+      return bm;
+    }
+
+    function getOsfiBenchmarks() {
+      if (!state.osfiBenchmarks) {
+        state.osfiBenchmarks = createDefaultOsfiBenchmarks();
+      }
+      return state.osfiBenchmarks;
+    }
+
+    function applyOsfiPayload(osfiData) {
+      if (!osfiData || !Array.isArray(osfiData.big6) || osfiData.big6.length < 5) return false;
+      const bm = getOsfiBenchmarks();
+      const prevBig6Map = {};
+      bm.big6.peers.forEach(p => { prevBig6Map[p.name] = p.balB; });
+
+      bm.asOf = osfiData.as_of || osfiData.asOf || 'Latest OSFI';
+      bm.sourceLabel = osfiData.source || `OSFI M4 Open Government API (${bm.asOf})`;
+      bm.big6.peers = osfiData.big6.map(item => ({
+        name: item.name,
+        balB: Number(item.balB) || 0,
+        color: OSFI_BANK_COLORS[item.name] || '#475569'
+      }));
+
+      // Scale Big 6 RESL balances proportionally to fresh OSFI mortgage growth while preserving HELOC / TD FlexLine cushion
+      bm.big6Resl.peers = bm.big6Resl.peers.map(p => {
+        const fresh = osfiData.big6.find(x => x.name === p.name);
+        const oldMtg = prevBig6Map[p.name];
+        if (fresh && oldMtg > 0 && fresh.balB > 0) {
+          const ratio = fresh.balB / oldMtg;
+          return { ...p, balB: Number((p.balB * ratio).toFixed(1)) };
+        }
+        return p;
+      });
+      bm.resl.peers = bm.resl.peers.map(p => {
+        const freshResl = bm.big6Resl.peers.find(x => x.name === p.name);
+        return freshResl ? { ...p, balB: freshResl.balB } : p;
+      });
+
+      recomputeOsfiBenchmarks(bm);
+      state.osfiBenchmarks = bm;
+      return true;
+    }
+
+    async function fetchLiveOsfiM4(options = {}) {
+      const silent = Boolean(options.silent);
+      if (state.osfi.refreshing) return false;
+      state.osfi.refreshing = true;
+      const btn = document.getElementById('refreshOsfiBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+      }
+
+      const OSFI_M4_RESOURCE_ID = 'd0f6040e-671c-4301-a235-e9e7ba164604';
+      const BANK_MATCHERS = [
+        { name: 'RBC', match: 'royal bank of canada' },
+        { name: 'TD', match: 'toronto-dominion bank' },
+        { name: 'Scotiabank', match: 'bank of nova scotia' },
+        { name: 'CIBC', match: 'canadian imperial bank of commerce' },
+        { name: 'BMO', match: 'bank of montreal' },
+        { name: 'National Bank', match: 'national bank of canada' }
+      ];
+      const normBillions = (raw) => {
+        const v = parseFloat(String(raw || '').replace(/,/g, ''));
+        if (isNaN(v) || v <= 0) return null;
+        if (v > 10000000) return Number((v / 1000000).toFixed(1));
+        if (v > 10000) return Number((v / 1000).toFixed(1));
+        return Number(v.toFixed(1));
+      };
+      const fmtMonth = (iso) => {
+        const m = String(iso || '').match(/^(\d{4})-(\d{2})/);
+        if (!m) return String(iso || 'Latest');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const idx = parseInt(m[2], 10) - 1;
+        return `${months[idx] || m[2]} ${m[1]}`;
+      };
+
+      let updated = false;
+      try {
+        const curYear = new Date().getFullYear();
+        for (const yr of [String(curYear), String(curYear - 1)]) {
+          const filters = encodeURIComponent(JSON.stringify({
+            'Calendar Year/Annee civile': yr,
+            'Data Point Address/Adresse de point de donnee': '7770'
+          }));
+          const apiUrl = `https://open.canada.ca/data/en/api/3/action/datastore_search?resource_id=${OSFI_M4_RESOURCE_ID}&filters=${filters}&limit=2000`;
+          const resp = await fetch(apiUrl);
+          if (!resp.ok) continue;
+          const json = await resp.json();
+          const recs = json && json.result && Array.isArray(json.result.records) ? json.result.records : [];
+          const byMonth = {};
+          recs.forEach(r => {
+            const mo = String(r['Calendar Month/Mois civil'] || '').trim();
+            const fi = String(r['Total All Banks/Total Industry Groups/FIs'] || '').toLowerCase();
+            const balB = normBillions(r['Measure Value/Valeur de mesure']);
+            if (!mo || !fi || balB === null) return;
+            for (const bm of BANK_MATCHERS) {
+              if (fi.includes(bm.match)) {
+                if (!byMonth[mo]) byMonth[mo] = {};
+                byMonth[mo][bm.name] = balB;
+                break;
+              }
+            }
+          });
+          const validMonths = Object.keys(byMonth).filter(m => Object.keys(byMonth[m]).length >= 5).sort().reverse();
+          if (validMonths.length) {
+            const latest = validMonths[0];
+            const big6 = Object.entries(byMonth[latest]).map(([name, balB]) => ({ name, balB }));
+            updated = applyOsfiPayload({
+              as_of: fmtMonth(latest),
+              as_of_iso: latest,
+              source: `OSFI M4 Open Government API (DPA 7770 · ${fmtMonth(latest)})`,
+              big6
+            });
+            if (updated) {
+              saveState();
+              renderRollonSimulator();
+              if (!silent) showToast(`Synced OSFI M4 balances for ${fmtMonth(latest)}.`, 'success');
+              break;
+            }
+          }
+        }
+        if (!updated && !silent) {
+          showToast('Live OSFI API unreachable right now — sync via Refresh All (rates_snapshot.json) or click Edit $B.', 'warn');
+        }
+      } catch (e) {
+        if (!silent) {
+          showToast('Direct OSFI pull blocked — sync via GitHub Actions rates_snapshot.json or click Edit $B.', 'warn');
+        }
+      } finally {
+        state.osfi.refreshing = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+        }
+      }
+      return updated;
+    }
 
     function getBig7PeerFloorForTerm(rbcKey) {
       if (!rbcKey) return null;
@@ -3190,8 +3723,27 @@ if __name__ == "__main__":
         </tr>
       `).join('') : `<tr><td colspan="6" class="py-4 px-4 text-center text-slate-500">No moves required for current settings.</td></tr>`;
 
-      // OSFI Market Share Capture Verification
-      const basis = OSFI_BENCHMARKS[state.osfi.basis];
+      // OSFI Market Share Capture Verification (100% dynamic)
+      const osfiBm = getOsfiBenchmarks();
+      const basis = osfiBm[state.osfi.basis];
+      const subEl = document.getElementById('osfiSubtitle');
+      if (subEl) subEl.textContent = `Verify model vs. ${osfiBm.asOf} OSFI / RESL market share`;
+      const optBig6Resl = document.getElementById('osfiOptBig6Resl');
+      if (optBig6Resl) optBig6Resl.textContent = `Big 6 RESL — Mtgs + HELOC (RBC ${osfiBm.big6Resl.rbcBaseline.toFixed(1)}%)`;
+      const optResl = document.getElementById('osfiOptResl');
+      if (optResl) optResl.textContent = `Total Canadian RESL (RBC ${osfiBm.resl.rbcBaseline.toFixed(1)}%)`;
+      const optBig6 = document.getElementById('osfiOptBig6');
+      if (optBig6) optBig6.textContent = `Big 6 Standalone Mtgs — Excl. HELOC (RBC ${osfiBm.big6.rbcBaseline.toFixed(1)}%)`;
+      const peerHead = document.getElementById('osfiPeerHeading');
+      if (peerHead) peerHead.textContent = `${osfiBm.asOf} ${state.osfi.basis === 'big6' ? 'Standalone Mortgages (Excl. HELOC)' : 'OSFI / RESL Share'}`;
+      const editBtn = document.getElementById('toggleEditOsfiBtn');
+      if (editBtn) editBtn.textContent = state.osfi.editing ? 'Done Editing' : 'Edit $B';
+      const footerEl = document.getElementById('osfiSourceFooter');
+      if (footerEl) {
+        const rbcRs = osfiBm.big6Resl.peers.find(p => p.name === 'RBC');
+        const tdRs = osfiBm.big6Resl.peers.find(p => p.name === 'TD');
+        footerEl.textContent = `Source: ${osfiBm.sourceLabel} ($${(osfiBm.big6Resl.totalB / 1000).toFixed(2)}T Big 6 RESL; $${(osfiBm.resl.totalB / 1000).toFixed(2)}T Total Canadian RESL). RBC ${rbcRs ? rbcRs.bal : '—'} (#1) · TD ${tdRs ? tdRs.bal : '—'} (#2 incl. FlexLine HELOC; standalone excl. HELOC is $261.9B).`;
+      }
       // Model-implied capture adjusts RBC's verified OSFI baseline using blended Acquisition rate gap vs Big 7 weighted peer floor
       let weightedGapBps = 0;
       const acqDenom = acqRes.totalPref > 0 ? acqRes.totalPref : 1;
@@ -3239,11 +3791,13 @@ if __name__ == "__main__":
         <p class="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200 leading-relaxed">${verdictText}</p>
       `;
 
-      const maxShare = Math.max(...basis.peers.map(p => p.share));
+      const maxShare = Math.max(1, ...basis.peers.map(p => p.share));
       document.getElementById('osfiPeerBars').innerHTML = basis.peers.map(p => `
         <div>
-          <div class="flex justify-between text-slate-700 mb-0.5">
-            <span class="${p.name === 'RBC' ? 'font-bold text-blue-900' : 'font-medium'}">${p.name} <span class="text-slate-400 font-normal">(${p.bal})</span></span>
+          <div class="flex items-center justify-between text-slate-700 mb-0.5 gap-2">
+            <span class="${p.name === 'RBC' ? 'font-bold text-blue-900' : 'font-medium'}">${p.name} ${state.osfi.editing
+              ? `<input type="number" step="0.1" min="1" max="2000" value="${p.balB.toFixed(1)}" data-osfi-peer="${p.name}" class="osfi-bal-input w-20 ml-1 px-1.5 py-0.5 text-[11px] font-bold tabular-nums border border-blue-300 rounded bg-white text-slate-900" />B`
+              : `<span class="text-slate-400 font-normal">(${p.bal})</span>`}</span>
             <span class="font-bold tabular-nums">${p.share.toFixed(1)}%</span>
           </div>
           <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -3251,6 +3805,26 @@ if __name__ == "__main__":
           </div>
         </div>
       `).join('');
+
+      if (state.osfi.editing) {
+        document.querySelectorAll('.osfi-bal-input').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const peerName = e.target.getAttribute('data-osfi-peer');
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) {
+              const bm = getOsfiBenchmarks();
+              const targetPeer = bm[state.osfi.basis].peers.find(x => x.name === peerName);
+              if (targetPeer) {
+                targetPeer.balB = Number(val.toFixed(1));
+                bm.sourceLabel = `Custom / Edited (${bm.asOf} basis)`;
+                recomputeOsfiBenchmarks(bm);
+                saveState();
+                renderRollonSimulator();
+              }
+            }
+          });
+        });
+      }
     }
 
 
@@ -3360,7 +3934,7 @@ if __name__ == "__main__":
         const primeMatch = line.match(/prime\s*[-−]\s*(\d\.\d{1,2})\s*%?/i);
         if (primeMatch) {
           const disc = parseFloat(primeMatch[1]);
-          const basePrime = lender === 'TD' ? 5.10 : 4.95;
+          const basePrime = lender === 'TD' ? state.benchmarks.tdMortgagePrime : state.benchmarks.prime;
           pushSighting(insured ? 'var5Ins' : 'var5Unins', basePrime - disc);
         }
 
@@ -3646,7 +4220,98 @@ if __name__ == "__main__":
       }).join('') : `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No sightings match the selected source or filter.</td></tr>`;
     }
 
+    function applyBenchmarksPayload(b) {
+      if (!b || typeof b !== 'object') return false;
+      const incomingIso = String(b.as_of || b.asOfIso || b.asOf || '').slice(0, 10);
+      const currentIso = String(state.benchmarks.asOfIso || '2026-12-09').slice(0, 10);
+      // Never roll back to an older observation date (e.g., Valet lagging a recent BoC decision)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(incomingIso) && /^\d{4}-\d{2}-\d{2}$/.test(currentIso) && incomingIso < currentIso) {
+        return false;
+      }
+      const boc = b.boc_overnight ?? b.bocOvernight;
+      const pr = b.prime;
+      let changed = false;
+      if (typeof boc === 'number' && !isNaN(boc) && boc > 0) {
+        state.benchmarks.bocOvernight = Number(boc.toFixed(2));
+        changed = true;
+      }
+      if (typeof pr === 'number' && !isNaN(pr) && pr > 0) {
+        state.benchmarks.prime = Number(pr.toFixed(2));
+        const tdPr = b.td_mortgage_prime ?? b.tdMortgagePrime ?? Number((pr + 0.15).toFixed(2));
+        state.benchmarks.tdMortgagePrime = Number(tdPr.toFixed(2));
+        state.institutions.forEach(inst => {
+          inst.prime = inst.id === 'td' ? state.benchmarks.tdMortgagePrime : state.benchmarks.prime;
+          if (inst.id === 'td') inst.primeNote = `TD Mtg Prime ${state.benchmarks.tdMortgagePrime.toFixed(2)}%`;
+        });
+        changed = true;
+      }
+      if (changed) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(incomingIso)) {
+          state.benchmarks.asOfIso = incomingIso;
+          state.benchmarks.asOf = incomingIso;
+        } else if (b.as_of || b.asOf) {
+          state.benchmarks.asOf = b.as_of || b.asOf;
+        }
+        if (b.source) state.benchmarks.source = b.source;
+      }
+      return changed;
+    }
+
+    function renderHeaderBenchmarks() {
+      const b = state.benchmarks;
+      const bocEl = document.getElementById('hdrBocRate');
+      const prEl = document.getElementById('hdrPrimeRate');
+      const tdEl = document.getElementById('hdrTdPrimeRate');
+      const badgeEl = document.getElementById('hdrBenchBadge');
+      if (bocEl) bocEl.textContent = `${Number(b.bocOvernight).toFixed(2)}%`;
+      if (prEl) prEl.textContent = `${Number(b.prime).toFixed(2)}%`;
+      if (tdEl) tdEl.textContent = `${Number(b.tdMortgagePrime).toFixed(2)}%`;
+      if (badgeEl) badgeEl.textContent = `${b.source || 'BoC Policy'} · ${b.asOf || 'Live'}`;
+    }
+
+    async function fetchLiveBocBenchmarks(options = {}) {
+      const silent = Boolean(options.silent);
+      try {
+        // Query daily V39079 (Target for the Overnight Rate) on its own so weekly V80691311 never truncates the date window
+        const resp = await fetch('https://www.bankofcanada.ca/valet/observations/V39079/json?recent=5');
+        if (!resp.ok) return false;
+        const json = await resp.json();
+        const obs = Array.isArray(json.observations) ? json.observations : [];
+        let boc = null;
+        let asOf = null;
+        for (let i = obs.length - 1; i >= 0; i--) {
+          const row = obs[i] || {};
+          if (row.V39079 && row.V39079.v !== '' && row.V39079.v != null) {
+            boc = parseFloat(row.V39079.v);
+            asOf = row.d;
+            break;
+          }
+        }
+        if (boc !== null && !isNaN(boc)) {
+          const resolvedBoc = Number(boc.toFixed(2));
+          const resolvedPrime = Number((resolvedBoc + 2.20).toFixed(2));
+          const ok = applyBenchmarksPayload({
+            bocOvernight: resolvedBoc,
+            prime: resolvedPrime,
+            tdMortgagePrime: Number((resolvedPrime + 0.15).toFixed(2)),
+            asOf: asOf || 'Live',
+            asOfIso: asOf || '',
+            source: 'BoC Live'
+          });
+          if (ok) {
+            saveState();
+            renderHeaderBenchmarks();
+            renderMainTable();
+            if (!silent) showToast(`Synced BoC Overnight (${state.benchmarks.bocOvernight.toFixed(2)}%) & Prime (${state.benchmarks.prime.toFixed(2)}%).`, 'success');
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function renderAll() {
+      renderHeaderBenchmarks();
       renderGridKpis();
       renderMainTable();
       renderGridChart();
@@ -3859,8 +4524,18 @@ if __name__ == "__main__":
 
       document.getElementById('osfiBasisSelect').addEventListener('change', e => {
         state.osfi.basis = e.target.value;
-        state.osfi.actualCapture = state.osfi.basis === 'big6' ? 30.2 : 19.0;
+        const bm = getOsfiBenchmarks();
+        state.osfi.actualCapture = Number((bm[state.osfi.basis].rbcBaseline + 0.7).toFixed(1));
         document.getElementById('osfiActualInput').value = state.osfi.actualCapture;
+        renderRollonSimulator();
+      });
+
+      document.getElementById('refreshOsfiBtn').addEventListener('click', () => {
+        fetchLiveOsfiM4({ silent: false });
+      });
+
+      document.getElementById('toggleEditOsfiBtn').addEventListener('click', () => {
+        state.osfi.editing = !state.osfi.editing;
         renderRollonSimulator();
       });
 
@@ -3896,6 +4571,9 @@ if __name__ == "__main__":
       });
 
       document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+      document.getElementById('printGridBtn').addEventListener('click', () => {
+        window.print();
+      });
       document.getElementById('resetDataBtn').addEventListener('click', () => {
         state.institutions = JSON.parse(JSON.stringify(INITIAL_INSTITUTIONS));
         state.regional = JSON.parse(JSON.stringify(REGIONAL_CHALLENGERS));
@@ -4130,6 +4808,7 @@ if __name__ == "__main__":
       });
 
       renderAll();
+      fetchLiveBocBenchmarks({ silent: true });
     }
 
     document.addEventListener('DOMContentLoaded', initApp);
