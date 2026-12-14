@@ -1,5 +1,12 @@
 {
-  "scraped_at": "2026-12-14T03:43:33.239647",
+  "scraped_at": "2026-12-14T04:22:01.345170",
+  "benchmarks": {
+    "boc_overnight": 2.5,
+    "prime": 4.7,
+    "td_mortgage_prime": 4.85,
+    "as_of": "2026-12-04",
+    "source": "Bank of Canada Valet API"
+  },
   "updates": [
     {
       "id": "rbc",
@@ -265,5 +272,6 @@
       }
     }
   ],
-  "forum_sightings": []
+  "forum_sightings": [],
+  "osfi": null
 }
