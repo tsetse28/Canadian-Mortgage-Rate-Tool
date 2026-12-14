@@ -1,0 +1,334 @@
+{
+  "scraped_at": "2026-12-14T03:17:38.047647",
+  "updates": [
+    {
+      "id": "rbc",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "id": "td",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "id": "cibc",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "id": "bmo",
+      "official": {},
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "id": "scotia",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "id": "desjardins",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {}
+    },
+    {
+      "id": "nbc",
+      "official": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      },
+      "ratehub": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    }
+  ],
+  "regional": [
+    {
+      "region": "ontario",
+      "name": "Meridian Credit Union",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "ontario",
+      "name": "Alterna Savings",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "ontario",
+      "name": "First National",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "alberta",
+      "name": "ATB Financial (Rate First)",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "alberta",
+      "name": "ATB Financial (Residential)",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "prairies",
+      "name": "Access Credit Union",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "quebec",
+      "name": "nesto (Digital Lender)",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "quebec",
+      "name": "Tangerine",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "atlantic",
+      "name": "UNI Financial Cooperation",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    },
+    {
+      "region": "atlantic",
+      "name": "East Coast Credit Union",
+      "rates": {
+        "fixed1": null,
+        "fixed2": null,
+        "fixed3": null,
+        "fixed4": null,
+        "fixed5Unins": null,
+        "fixed5Ins": null,
+        "fixed7": null,
+        "fixed10": null,
+        "var5": null,
+        "var5Ins": null
+      }
+    }
+  ]
+}
