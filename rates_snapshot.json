@@ -1,32 +1,21 @@
 {
-  "scraped_at": "2026-12-14T03:17:38.047647",
+  "scraped_at": "2026-12-14T03:43:33.239647",
   "updates": [
     {
       "id": "rbc",
       "official": {
         "fixed1": null,
         "fixed2": null,
-        "fixed3": null,
+        "fixed3": 5.09,
         "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed5Unins": 5.14,
+        "fixed5Ins": 4.84,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
-        "var5Ins": null
+        "var5": 0.3,
+        "var5Ins": 0.6
       },
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     },
     {
       "id": "td",
@@ -42,18 +31,7 @@
         "var5": null,
         "var5Ins": null
       },
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     },
     {
       "id": "cibc",
@@ -69,34 +47,12 @@
         "var5": null,
         "var5Ins": null
       },
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     },
     {
       "id": "bmo",
       "official": {},
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     },
     {
       "id": "scotia",
@@ -112,31 +68,20 @@
         "var5": null,
         "var5Ins": null
       },
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     },
     {
       "id": "desjardins",
       "official": {
-        "fixed1": null,
+        "fixed1": 6.99,
         "fixed2": null,
         "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
+        "fixed4": 5.04,
+        "fixed5Unins": 5.09,
         "fixed5Ins": null,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
+        "var5": 4.6,
         "var5Ins": null
       },
       "ratehub": {}
@@ -144,29 +89,18 @@
     {
       "id": "nbc",
       "official": {
-        "fixed1": null,
-        "fixed2": null,
+        "fixed1": 5.49,
+        "fixed2": 5.19,
         "fixed3": null,
         "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
+        "fixed5Unins": 4.94,
+        "fixed5Ins": 4.94,
+        "fixed7": 5.34,
         "fixed10": null,
         "var5": null,
         "var5Ins": null
       },
-      "ratehub": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
+      "ratehub": {}
     }
   ],
   "regional": [
@@ -190,16 +124,16 @@
       "region": "ontario",
       "name": "Alterna Savings",
       "rates": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed1": 5.69,
+        "fixed2": 5.39,
+        "fixed3": 4.59,
+        "fixed4": 5.04,
+        "fixed5Unins": 4.69,
+        "fixed5Ins": 4.69,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
-        "var5Ins": null
+        "var5": 4.2,
+        "var5Ins": 4.2
       }
     },
     {
@@ -211,7 +145,7 @@
         "fixed3": null,
         "fixed4": null,
         "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed5Ins": 0.75,
         "fixed7": null,
         "fixed10": null,
         "var5": null,
@@ -227,11 +161,11 @@
         "fixed3": null,
         "fixed4": null,
         "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed5Ins": 4.74,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
-        "var5Ins": null
+        "var5": 4.45,
+        "var5Ins": 4.45
       }
     },
     {
@@ -243,22 +177,22 @@
         "fixed3": null,
         "fixed4": null,
         "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed5Ins": 4.74,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
-        "var5Ins": null
+        "var5": 4.45,
+        "var5Ins": 4.45
       }
     },
     {
       "region": "prairies",
       "name": "Access Credit Union",
       "rates": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
+        "fixed1": 4.29,
+        "fixed2": 4.29,
+        "fixed3": 4.29,
+        "fixed4": 4.39,
+        "fixed5Unins": 4.49,
         "fixed5Ins": null,
         "fixed7": null,
         "fixed10": null,
@@ -274,11 +208,11 @@
         "fixed2": null,
         "fixed3": null,
         "fixed4": null,
-        "fixed5Unins": null,
-        "fixed5Ins": null,
+        "fixed5Unins": 3.96,
+        "fixed5Ins": 4.44,
         "fixed7": null,
         "fixed10": null,
-        "var5": null,
+        "var5": 3.96,
         "var5Ins": null
       }
     },
@@ -286,15 +220,15 @@
       "region": "quebec",
       "name": "Tangerine",
       "rates": {
-        "fixed1": null,
-        "fixed2": null,
-        "fixed3": null,
-        "fixed4": null,
-        "fixed5Unins": null,
+        "fixed1": 5.99,
+        "fixed2": 5.14,
+        "fixed3": 5.19,
+        "fixed4": 5.29,
+        "fixed5Unins": 5.44,
         "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
+        "fixed7": 5.5,
+        "fixed10": 5.9,
+        "var5": 4.45,
         "var5Ins": null
       }
     },
@@ -330,5 +264,6 @@
         "var5Ins": null
       }
     }
-  ]
+  ],
+  "forum_sightings": []
 }
