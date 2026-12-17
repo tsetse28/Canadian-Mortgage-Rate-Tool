@@ -1,10 +1,10 @@
 {
-  "scraped_at": "2026-12-16T22:08:08.554782",
+  "scraped_at": "2026-12-17T18:53:55.803561",
   "benchmarks": {
-    "boc_overnight": 2.5,
-    "prime": 4.7,
-    "td_mortgage_prime": 4.85,
-    "as_of": "2026-12-09",
+    "boc_overnight": 2.75,
+    "prime": 4.95,
+    "td_mortgage_prime": 5.1,
+    "as_of": "2026-12-10",
     "source": "Bank of Canada Valet API"
   },
   "updates": [
@@ -195,11 +195,11 @@
       "region": "prairies",
       "name": "Access Credit Union",
       "rates": {
-        "fixed1": 4.29,
-        "fixed2": 4.29,
-        "fixed3": 4.29,
-        "fixed4": 4.39,
-        "fixed5Unins": 4.49,
+        "fixed1": 4.49,
+        "fixed2": 4.49,
+        "fixed3": 4.49,
+        "fixed4": 4.59,
+        "fixed5Unins": 4.69,
         "fixed5Ins": null,
         "fixed7": null,
         "fixed10": null,
