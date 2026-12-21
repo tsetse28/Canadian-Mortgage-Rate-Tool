@@ -1,10 +1,10 @@
 {
-  "scraped_at": "2026-12-20T23:02:43.315484",
+  "scraped_at": "2026-12-21T21:59:18.524035",
   "benchmarks": {
     "boc_overnight": 2.75,
     "prime": 4.95,
     "td_mortgage_prime": 5.1,
-    "as_of": "2026-12-11",
+    "as_of": "2026-12-14",
     "source": "Bank of Canada Valet API"
   },
   "updates": [
@@ -192,22 +192,6 @@
       }
     },
     {
-      "region": "prairies",
-      "name": "Access Credit Union",
-      "rates": {
-        "fixed1": 4.49,
-        "fixed2": 4.49,
-        "fixed3": 4.49,
-        "fixed4": 4.59,
-        "fixed5Unins": 4.69,
-        "fixed5Ins": null,
-        "fixed7": null,
-        "fixed10": null,
-        "var5": null,
-        "var5Ins": null
-      }
-    },
-    {
       "region": "quebec",
       "name": "nesto (Digital Lender)",
       "rates": {
@@ -215,11 +199,11 @@
         "fixed2": null,
         "fixed3": null,
         "fixed4": null,
-        "fixed5Unins": 3.96,
+        "fixed5Unins": 3.95,
         "fixed5Ins": 4.44,
         "fixed7": null,
         "fixed10": null,
-        "var5": 3.96,
+        "var5": 3.95,
         "var5Ins": null
       }
     },
