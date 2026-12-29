@@ -1,10 +1,10 @@
 {
-  "scraped_at": "2026-12-28T23:42:41.106016",
+  "scraped_at": "2026-12-29T21:07:44.224243",
   "benchmarks": {
     "boc_overnight": 2.75,
     "prime": 4.95,
     "td_mortgage_prime": 5.1,
-    "as_of": "2026-12-17",
+    "as_of": "2026-12-22",
     "source": "Bank of Canada Valet API"
   },
   "updates": [
